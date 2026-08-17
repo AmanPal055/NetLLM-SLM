@@ -121,18 +121,15 @@ def create_device_map_for_llama(device_input_side: str, device_output_side: str,
     return device_map
 
 
+import os
 def load_plm(model_name, model_path, specials_to_add = None, **kwargs):
-    r"""A plm loader using a global config.
-    It will load the model, tokenizer, and config simulatenously.
-
-    Args:
-        config (:obj:`CfgNode`): The global config from the CfgNode.
-
-    Returns:
-        :obj:`PreTrainedModel`: The pretrained model.
-        :obj:`tokenizer`: The pretrained tokenizer.
-        :obj:`model_config`: The config of the pretrained model.
-    """
+    if not os.path.exists(model_path):
+        if 'gpt2' in model_name:
+            model_path = 'gpt2' if 'small' in model_path else ('gpt2-medium' if 'base' in model_path else 'gpt2')
+        elif 'opt' in model_name:
+            model_path = 'facebook/opt-125m' if 'xxs' in model_path else ('facebook/opt-350m' if 'xs' in model_path else 'facebook/opt-1.3b')
+        else:
+            model_path = model_name
     model_class = get_model_class(plm_type = model_name)
     model_config = model_class.config.from_pretrained(model_path)
     # you can change huggingface model_config here

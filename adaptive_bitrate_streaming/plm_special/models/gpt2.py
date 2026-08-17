@@ -7,7 +7,11 @@ import torch.utils.checkpoint
 from transformers.models.gpt2.modeling_gpt2 import GPT2PreTrainedModel, GPT2Block
 from transformers.modeling_outputs import BaseModelOutputWithPastAndCrossAttentions
 from transformers.utils import add_start_docstrings, logging
-from transformers.utils.model_parallel_utils import get_device_map, assert_device_map
+try:
+    from transformers.utils.model_parallel_utils import get_device_map, assert_device_map
+except ImportError:
+    get_device_map = None
+    assert_device_map = None
 from transformers.modeling_outputs import CausalLMOutputWithCrossAttentions
 
 
@@ -190,7 +194,10 @@ class GPT2Model(GPT2PreTrainedModel):
         # 1.0 in head_mask indicate we keep the head
         # attention_probs has shape bsz x n_heads x N x N
         # head_mask has shape n_layer x batch x n_heads x N x N
-        head_mask = self.get_head_mask(head_mask, self.config.n_layer)
+        if hasattr(self, "get_head_mask"):
+            head_mask = self.get_head_mask(head_mask, self.config.n_layer)
+        else:
+            head_mask = [None] * self.config.n_layer
 
         if inputs_embeds is None:
             inputs_embeds = self.wte(input_ids)
@@ -267,10 +274,10 @@ class GPT2Model(GPT2PreTrainedModel):
                 )
 
             hidden_states = outputs[0]
-            if use_cache is True:
+            if use_cache is True and len(outputs) > 1:
                 presents = presents + (outputs[1],)
 
-            if output_attentions:
+            if output_attentions and len(outputs) > 2:
                 all_self_attentions = all_self_attentions + (outputs[2 if use_cache else 1],)
                 if self.config.add_cross_attention:
                     all_cross_attentions = all_cross_attentions + (outputs[3 if use_cache else 2],)

@@ -9,7 +9,11 @@ from torch.utils.checkpoint import checkpoint
 from transformers.models.t5.modeling_t5 import T5PreTrainedModel, T5Stack, T5Config
 from transformers.modeling_outputs import BaseModelOutputWithPastAndCrossAttentions
 from transformers.utils import add_start_docstrings, logging
-from transformers.utils.model_parallel_utils import get_device_map, assert_device_map
+try:
+    from transformers.utils.model_parallel_utils import get_device_map, assert_device_map
+except ImportError:
+    get_device_map = None
+    assert_device_map = None
 from transformers.modeling_outputs import BaseModelOutput, Seq2SeqModelOutput
 
 

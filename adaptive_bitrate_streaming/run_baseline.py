@@ -3,9 +3,15 @@ import argparse
 import os
 import itertools
 import numpy as np
-import tensorflow as tf
+
+try:
+    import tensorflow as tf
+    import baseline_special.a3c as a3c
+except ImportError:
+    tf = None
+    a3c = None
 import random
-import baseline_special.a3c as a3c
+
 import baseline_special.env as env
 from numba import jit
 from config import cfg
@@ -237,10 +243,13 @@ def run(args):
     trace_indices = [net_env.trace_idx]
         
     np.random.seed(args.seed)
-    tf.random.set_random_seed(args.seed)
+    if tf is not None:
+        tf.random.set_random_seed(args.seed)
     random.seed(args.seed)
 
-    with tf.Session() as sess:
+    from contextlib import nullcontext
+    sess_context = tf.Session() if tf is not None else nullcontext()
+    with sess_context as sess:
         if model == PENSIEVE:
             model_path = cfg.baseline_model_paths[args.model]
             actor = a3c.ActorNetwork(sess, state_dim=[S_INFO ,S_LEN] ,action_dim=A_DIM , bitrate_dim=BITRATE_LEVELS)

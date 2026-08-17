@@ -59,7 +59,7 @@ class Config:
             'base': 4096,
             'small': 2560,
             'xs': 2048,
-            'xxs': 512,
+            'xxs': 768,
         },
     }
     plm_layer_sizes = {

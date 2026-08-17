@@ -8,7 +8,7 @@ TARGET_MODULES = {
     'llava': ["q_proj", "v_proj"],
     'mistral': ["q_proj", "v_proj"],
     'opt': ["q_proj", "v_proj"],
-    'gpt2': ["q_proj", "v_proj"],
+    'gpt2': ["c_attn"],
     't5-lm': ["q", "v"]
 }
 
@@ -27,12 +27,13 @@ def print_trainable_parameters(model):
 
 
 def peft_model(plm, plm_type, rank, print_trainable=False, task_type=TaskType.FEATURE_EXTRACTION):
+    plm = plm.to(torch.float32)
     for param in plm.parameters():
         param.requires_grad = False
         if param.ndim == 1:
             param.data = param.data.to(torch.float32)
 
-    plm.gradient_checkpointing_enable()
+    #plm.gradient_checkpointing_enable()
     plm.enable_input_require_grads()
 
     class CastOutputToFloat(nn.Sequential):
@@ -43,6 +44,7 @@ def peft_model(plm, plm_type, rank, print_trainable=False, task_type=TaskType.FE
         r=rank,
         lora_alpha=32,
         target_modules=TARGET_MODULES[plm_type],
+        fan_in_fan_out=(True if plm_type == 'gpt2' else False),
         lora_dropout=0.05,
         bias="none",
         task_type=task_type
